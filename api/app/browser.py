@@ -264,7 +264,9 @@ class BrowserPool:
                 reason = None
                 if slot is None:
                     reason = "first use"
-                elif slot.dead:
+                elif slot.dead or (slot.driver is not None and not proctree.alive([slot.driver])):
+                    # A driver that was killed sends no close event, and every later call into
+                    # it fails with an error no marker knows, so check that it still runs.
                     reason = "browser died"
                 elif slot.served >= self.s.browser_recycle_after:
                     reason = f"served {slot.served} pages"
