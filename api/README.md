@@ -348,13 +348,18 @@ The stealth tier can take ~30–90 s (a Cloudflare solve measured 75 s on the Co
   entrypoint, keep an init (`--init` / `init: true`).
 - **Security scans** (e.g. Coolify's vulnerability report): the build runs `apt-get upgrade`, because
   the official Python image can lag Debian's security fixes. Docker reuses that layer from cache, so
-  when a scan reports fixable OS packages, **redeploy without the build cache**. Expected leftovers
-  (Nov 2026, Python 3.13): three CPython CVEs that the scanner marks as fixed only in 3.15 or the
-  unreleased 3.16 (CVE-2025-15367 `poplib`, CVE-2026-116566 `getaddrinfo` null bytes,
-  CVE-2026-103995 `http.client` chunk parsing). Neither the API nor Scrapling calls these: fetching
-  goes through curl_cffi and Chromium. Python 3.15 has no `orjson` wheel yet, so it can't build. Trivy
-  also lists `setuptools 70.3.0`. That entry comes from pip's bundled SBOM (`pip/_vendor/bom.cdx.json`)
-  for the code pip vendors; setuptools itself isn't installed.
+  when a scan reports fixable OS packages, **redeploy without the build cache**. A scan that flags
+  `node` means the browser driver's Node.js: patchright bundles its own, which lags Node's security
+  releases, so the Dockerfile (step 2) replaces it with the binary from the official `node` image.
+  Bump that image tag to the fixed version once Docker Hub has it.
+  Expected leftovers (Dec 2026, Python 3.13): CPython CVEs that the scanner marks as fixed only in
+  3.15 or the unreleased 3.16, such as `poplib`, `imaplib`, `http.cookiejar`, `tarfile` on Windows,
+  `getaddrinfo` null bytes and `http.client` chunk parsing. None is on the service's path: fetching
+  goes through curl_cffi and Chromium, and every address check connects to the address it checked.
+  Coolify may suggest `python:3.15-slim-trixie`. What that fixes is the newer Debian packages,
+  which a build without cache gets on 3.13 too, plus only the `poplib` CVE. Upstream Scrapling
+  doesn't test 3.15 yet. Trivy also lists `setuptools 70.3.0`. That entry comes from pip's bundled
+  SBOM (`pip/_vendor/bom.cdx.json`) for the code pip vendors; setuptools itself isn't installed.
 - **Scrapling v0.5 output changes** (compared with 0.4.15): Markdown from several selected
   elements now has blank lines between them, and hidden-content cleaning keeps more visible
   elements (e.g. `opacity:0.95`) and removes more hidden ones. Exact-output comparisons may differ.
